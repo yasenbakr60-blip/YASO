@@ -1,3 +1,4 @@
+
 package com.yaso.photoenhancer;
 
 import android.app.Activity;
@@ -18,6 +19,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+
         webView = new WebView(this);
         setContentView(webView);
 
@@ -28,29 +30,37 @@ public class MainActivity extends Activity {
         settings.setAllowContentAccess(true);
 
         webView.setWebViewClient(new WebViewClient());
+
         webView.setWebChromeClient(new WebChromeClient() {
             @Override
             public boolean onShowFileChooser(
                     WebView view,
                     ValueCallback<Uri[]> callback,
                     FileChooserParams params) {
+
                 if (filePathCallback != null) {
                     filePathCallback.onReceiveValue(null);
                 }
+
                 filePathCallback = callback;
 
-                Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
+                Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
                 intent.addCategory(Intent.CATEGORY_OPENABLE);
                 intent.setType("image/*");
+                intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                intent.addFlags(Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+
                 try {
                     startActivityForResult(
-                        Intent.createChooser(intent, "اختار صورة من الهاتف"),
+                        intent,
                         FILE_CHOOSER_REQUEST
                     );
                 } catch (Exception e) {
+                    filePathCallback.onReceiveValue(null);
                     filePathCallback = null;
                     return false;
                 }
+
                 return true;
             }
         });
@@ -59,13 +69,35 @@ public class MainActivity extends Activity {
     }
 
     @Override
-    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+    protected void onActivityResult(
+            int requestCode,
+            int resultCode,
+            Intent data) {
+
         super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == FILE_CHOOSER_REQUEST && filePathCallback != null) {
+
+        if (requestCode == FILE_CHOOSER_REQUEST
+                && filePathCallback != null) {
+
             Uri[] result = null;
-            if (resultCode == Activity.RESULT_OK && data != null && data.getData() != null) {
-                result = new Uri[]{data.getData()};
+
+            if (resultCode == Activity.RESULT_OK
+                    && data != null
+                    && data.getData() != null) {
+
+                Uri uri = data.getData();
+
+                try {
+                    getContentResolver().takePersistableUriPermission(
+                        uri,
+                        Intent.FLAG_GRANT_READ_URI_PERMISSION
+                    );
+                } catch (Exception ignored) {
+                }
+
+                result = new Uri[]{uri};
             }
+
             filePathCallback.onReceiveValue(result);
             filePathCallback = null;
         }
@@ -73,8 +105,11 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        if (webView != null && webView.canGoBack()) webView.goBack();
-        else super.onBackPressed();
+        if (webView != null && webView.canGoBack()) {
+            webView.goBack();
+        } else {
+            super.onBackPressed();
+        }
     }
 
     @Override
@@ -83,7 +118,11 @@ public class MainActivity extends Activity {
             filePathCallback.onReceiveValue(null);
             filePathCallback = null;
         }
-        if (webView != null) webView.destroy();
+
+        if (webView != null) {
+            webView.destroy();
+        }
+
         super.onDestroy();
     }
 }
