@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#07101d">
+<title>YASO Photo Enhancer</title>
+<style>
+:root{--bg:#07101d;--panel:#101d30;--panel2:#14243a;--line:#263b56;--text:#f4f7fb;--muted:#a9b8ca;--blue:#38bdf8;--cyan:#22d3ee;--gold:#f7c948}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at top,#142b49 0,#07101d 48%);color:var(--text);font-family:Arial,Tahoma,sans-serif;min-height:100vh}
+.wrap{max-width:980px;margin:auto;padding:22px 15px 50px}.top{text-align:center;padding:15px 0 22px}.logo{width:66px;height:66px;margin:auto auto 10px;border-radius:20px;background:linear-gradient(145deg,#0ea5e9,#1e3a8a);display:grid;place-items:center;font-size:25px;font-weight:900;box-shadow:0 10px 35px #0284c755}.top h1{margin:5px;font-size:32px;letter-spacing:2px}.top p{margin:7px;color:var(--muted)}
+.panel{background:linear-gradient(145deg,#112139,#0c192a);border:1px solid var(--line);border-radius:19px;padding:17px;margin:14px 0;box-shadow:0 12px 30px #0003}.section-title{font-size:19px;margin:0 0 13px}.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px}.mode{border:1px solid #29435f;background:#13243a;color:white;border-radius:14px;padding:13px 10px;text-align:center;cursor:pointer;min-height:100px;transition:.15s}.mode:hover,.mode.active{border-color:var(--cyan);background:#12334a;box-shadow:0 0 0 1px #22d3ee44}.mode .ico{font-size:25px;display:block;margin-bottom:8px}.mode b{display:block;font-size:14px}.mode small{display:block;color:var(--muted);margin-top:5px;line-height:1.4}
+.upload{display:block;position:relative;text-align:center;padding:24px;border:2px dashed #3b6385;border-radius:16px;background:#0c1b2d;cursor:pointer;min-height:104px}.upload input{display:block;position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;z-index:2;margin:0}.upload strong,.upload span{pointer-events:none}.upload strong{display:block;font-size:18px}.upload span{display:block;color:var(--muted);font-size:13px;margin-top:7px}
+.preview{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:15px}.preview figure{margin:0;background:#091523;border:1px solid var(--line);border-radius:14px;overflow:hidden}.preview figcaption{padding:9px;text-align:center;color:var(--muted);font-size:13px}.preview img{width:100%;max-height:390px;object-fit:contain;display:block;background:#050b13;min-height:100px}
+.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin-top:15px}.control label{display:flex;justify-content:space-between;color:var(--muted);font-size:14px;margin-bottom:8px}.control input{width:100%;accent-color:#22d3ee}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}.btn{border:0;border-radius:12px;padding:12px 18px;font-weight:bold;cursor:pointer;background:linear-gradient(90deg,#0891b2,#2563eb);color:white}.btn.secondary{background:#263b56}.btn.gold{background:linear-gradient(90deg,#b7791f,#f7c948);color:#241700}.btn:disabled{opacity:.45;cursor:not-allowed}
+.note{font-size:13px;color:var(--muted);line-height:1.7}.vip-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.price{font-size:26px;color:var(--gold);font-weight:900}.field{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:#081523;color:white;margin:7px 0 12px}.status{padding:10px;border-radius:10px;background:#102c38;color:#9de8f5;font-size:13px;margin-top:10px}
+footer{text-align:center;color:#73869d;font-size:12px;padding:18px}
+@media(max-width:560px){.preview{grid-template-columns:1fr}.top h1{font-size:27px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top"><div class="logo">Y</div><h1>YASO</h1><p>Photo Enhancer · حسّن صورتك بطريقتك</p></header>
+
+<section class="panel">
+<h2 class="section-title">اختار نمط التحسين</h2>
+<div class="modes" id="modes">
+<button class="mode active" data-mode="iphone"><span class="ico">📱</span><b>iPhone 18</b><small>ألوان متوازنة وتفاصيل أوضح</small></button>
+<button class="mode" data-mode="hd"><span class="ico">💎</span><b>YASO HD</b><small>وضوح وحدّة وتقليل نعومة الصورة</small></button>
+<button class="mode" data-mode="night"><span class="ico">🌙</span><b>YASO Night</b><small>تفتيح الظلال وتحسين الصور الليلية</small></button>
+<button class="mode" data-mode="portrait"><span class="ico">🧑</span><b>YASO Portrait</b><small>تحسين ألوان ودرجات الصور الشخصية</small></button>
+<button class="mode" data-mode="detail"><span class="ico">🔍</span><b>YASO Detail</b><small>إبراز التفاصيل والحدة</small></button>
+<button class="mode" data-mode="natural"><span class="ico">🍃</span><b>YASO Natural</b><small>تحسين هادئ مع ألوان طبيعية</small></button>
+</div>
+<p class="note">كل نمط يستخدم إعدادات معالجة مختلفة للصورة، وليس مجرد اسم فلتر. المعالجة تتم على جهازك داخل المتصفح؛ ولا يوجد ادعاء بأنها ترميم ذكاء اصطناعي أو استعادة تفاصيل غير موجودة.</p>
+</section>
+
+<section class="panel">
+<h2 class="section-title">ارفع صورتك</h2>
+<label class="upload"><input id="file" type="file" accept="image/*" aria-label="اختيار صورة من الهاتف"><strong>＋ اضغط لاختيار صورة</strong><span>JPG أو PNG أو WEBP — بحد أقصى 15MB</span></label>
+<div class="preview">
+<figure><img id="before" alt="الصورة الأصلية"><figcaption>قبل التحسين</figcaption></figure>
+<figure><img id="after" alt="الصورة بعد التحسين"><figcaption>بعد التحسين · YASO</figcaption></figure>
+</div>
+<div class="controls">
+<div class="control"><label>قوة التحسين <b id="strengthVal">65%</b></label><input id="strength" type="range" min="0" max="100" value="65"></div>
+<div class="control"><label>الحدة <b id="sharpVal">35%</b></label><input id="sharp" type="range" min="0" max="100" value="35"></div>
+<div class="control"><label>الإضاءة <b id="lightVal">0</b></label><input id="light" type="range" min="-40" max="40" value="0"></div>
+</div>
+<div class="actions"><button class="btn" id="enhance" disabled>تحسين الصورة</button><button class="btn secondary" id="download" disabled>تنزيل الصورة</button><button class="btn secondary" id="reset" disabled>إعادة ضبط</button></div>
+<div class="status" id="status">اختار صورة، ثم اختار نمط التحسين واضغط «تحسين الصورة».</div>
+<div class="status" id="freeStatus">تجربتك المجانية: متاحة — يمكنك تحسين صورة واحدة مجانًا.</div>
+</section>
+
+<section class="panel">
+<div class="vip-head"><h2 class="section-title">YASO VIP</h2><div class="price">50 جنيه</div></div>
+<p class="note">مميزات VIP: استخدام أدوات التحسين بدون حد التجربة المجانية (بعد تأكيد الدفع وتفعيل الحساب من الإدارة).</p>
+<label class="note">رقم التحويل</label><input class="field" id="payNumber" value="01021752907" readonly>
+<div class="actions"><button class="btn gold" id="copy">نسخ رقم التحويل</button></div>
+<label class="note" for="payer">اسم صاحب التحويل</label><input class="field" id="payer" placeholder="اكتب اسم صاحب التحويل">
+<label class="note" for="proof">صورة إثبات الدفع</label><input class="field" id="proof" type="file" accept="image/*">
+<button class="btn gold" id="sendProof">تجهيز طلب VIP</button>
+<p class="note">تنبيه: هذه النسخة لا ترسل إثبات الدفع تلقائيًا ولا تفعّل VIP من تلقاء نفسها. يلزم ربطها بخادم أو لوحة إدارة آمنة لمراجعة الدفع. كما أن تسجيل Google واسترجاع VIP عبر الأجهزة يحتاجان إعداد Firebase؛ لم يتم تفعيل تسجيل دخول حقيقي في هذه النسخة.</p>
+<div class="status" id="vipStatus">حالة VIP: غير مفعّل</div>
+</section>
+<footer>© YASO Photo Enhancer</footer>
+</div>
+<canvas id="work" hidden></canvas>
+<script>
+const $=id=>document.getElementById(id);
+let original=null, currentMode='iphone', outputURL=null, imageName='yaso';
+let freeUsed = localStorage.getItem('yaso_free_used_v1') === 'true';
+let processing = false;
+function updateFreeStatus(){
+ $('freeStatus').textContent = freeUsed
+  ? 'استهلكت الصورة المجانية. اشترك في YASO VIP مقابل 50 جنيه لمتابعة تحسين الصور.'
+  : 'تجربتك المجانية: متاحة — يمكنك تحسين صورة واحدة مجانًا.';
+}
+updateFreeStatus();
+const modeButtons=[...document.querySelectorAll('.mode')];
+modeButtons.forEach(btn=>btn.addEventListener('click',()=>{modeButtons.forEach(b=>b.classList.remove('active'));btn.classList.add('active');currentMode=btn.dataset.mode;if(original) enhance();}));
+function updateLabels(){ $('strengthVal').textContent=$('strength').value+'%';$('sharpVal').textContent=$('sharp').value+'%';$('lightVal').textContent=$('light').value;}
+['strength','sharp','light'].forEach(id=>$(id).addEventListener('input',updateLabels));updateLabels();
+$('file').addEventListener('change',e=>{
+ const f=e.target.files[0];if(!f)return;
+ if(f.size>15*1024*1024){alert('حجم الصورة أكبر من 15MB');e.target.value='';return;}
+ if(!/^image\/(jpeg|png|webp)$/.test(f.type)){alert('اختار صورة JPG أو PNG أو WEBP');return;}
+ const reader=new FileReader();reader.onload=()=>{const im=new Image();im.onload=()=>{original=im;imageName=(f.name||'yaso').replace(/\.[^.]+$/,'');$('before').src=reader.result;$('after').src='';$('enhance').disabled=false;$('reset').disabled=false;$('download').disabled=true;$('status').textContent='تم تحميل الصورة. اختار نمط التحسين واضغط تحسين الصورة.';};im.src=reader.result;};reader.readAsDataURL(f);
+});
+function clamp(v){return Math.max(0,Math.min(255,v));}
+function processImage(){
+ const canvas=$('work'),ctx=canvas.getContext('2d',{willReadFrequently:true});
+ const max=2200,scale=Math.min(1,max/Math.max(original.naturalWidth,original.naturalHeight));
+ canvas.width=Math.round(original.naturalWidth*scale);canvas.height=Math.round(original.naturalHeight*scale);
+ ctx.drawImage(original,0,0,canvas.width,canvas.height);
+ const img=ctx.getImageData(0,0,canvas.width,canvas.height),d=img.data;
+ const strength=+$('strength').value/100, sharp=+$('sharp').value/100, light=+$('light').value;
+ const settings={
+  iphone:{contrast:1.07,sat:1.10,bright:3,warm:2,shadow:.04,sharp:1.0},
+  hd:{contrast:1.12,sat:1.03,bright:0,warm:0,shadow:0,sharp:1.55},
+  night:{contrast:1.08,sat:1.08,bright:19,warm:5,shadow:.22,sharp:.85},
+  portrait:{contrast:1.04,sat:1.12,bright:5,warm:3,shadow:.06,sharp:.65},
+  detail:{contrast:1.13,sat:1.02,bright:0,warm:0,shadow:0,sharp:1.8},
+  natural:{contrast:1.035,sat:1.045,bright:2,warm:0,shadow:.03,sharp:.65}
+ }[currentMode];
+ const contrast=1+(settings.contrast-1)*strength;
+ const sat=1+(settings.sat-1)*strength;
+ const bright=settings.bright*strength+light;
+ const warm=settings.warm*strength;
+ for(let i=0;i<d.length;i+=4){
+  let r=d[i],g=d[i+1],b=d[i+2];
+  const lum=.2126*r+.7152*g+.0722*b;
+  const lift=(255-lum)*settings.shadow*strength;
+  r=(r-128)*contrast+128+bright+lift+warm;
+  g=(g-128)*contrast+128+bright+lift;
+  b=(b-128)*contrast+128+bright+lift-warm*.55;
+  const gray=.299*r+.587*g+.114*b;
+  r=gray+(r-gray)*sat;g=gray+(g-gray)*sat;b=gray+(b-gray)*sat;
+  d[i]=clamp(r);d[i+1]=clamp(g);d[i+2]=clamp(b);
+ }
+ ctx.putImageData(img,0,0);
+ // Lightweight edge enhancement, mixed with the processed image.
+ const amount=sharp*settings.sharp*strength*.55;
+ if(amount>0.015 && canvas.width>2 && canvas.height>2){
+  const src=ctx.getImageData(0,0,canvas.width,canvas.height), a=src.data;
+  const copy=new Uint8ClampedArray(a);
+  for(let y=1;y<canvas.height-1;y++)for(let x=1;x<canvas.width-1;x++){
+   const p=(y*canvas.width+x)*4;
+   for(let c=0;c<3;c++){
+    const avg=(copy[p-4+c]+copy[p+4+c]+copy[p-canvas.width*4+c]+copy[p+canvas.width*4+c])/4;
+    a[p+c]=clamp(copy[p+c]+(copy[p+c]-avg)*amount);
+   }
+  }
+  ctx.putImageData(src,0,0);
+ }
+ return canvas;
+}
+function enhance(){
+ if(!original)return;
+ if(freeUsed){
+  $('status').textContent='انتهت الصورة المجانية. اشترك في VIP مقابل 50 جنيه لمتابعة تحسين الصور.';
+  $('vipStatus').textContent='حالة VIP: غير مفعّل — أرسل طلب الاشتراك لمراجعته.';
+  $('freeStatus').textContent='استهلكت الصورة المجانية. اشترك في YASO VIP مقابل 50 جنيه.';
+  document.getElementById('vipStatus').scrollIntoView({behavior:'smooth',block:'center'});
+  return;
+ }
+ if(processing)return;
+ processing=true;
+ $('status').textContent='جاري تحسين الصورة...';
+ const c=processImage();
+ c.toBlob(blob=>{
+  processing=false;
+  if(!blob){$('status').textContent='تعذر تجهيز الصورة.';return;}
+  if(outputURL)URL.revokeObjectURL(outputURL);
+  outputURL=URL.createObjectURL(blob);$('after').src=outputURL;$('download').disabled=false;
+  if(!freeUsed){
+   freeUsed=true;
+   try{localStorage.setItem('yaso_free_used_v1','true');}catch(e){}
+   updateFreeStatus();
+  }
+  $('status').textContent='تم التحسين بنمط '+({iphone:'iPhone 18',hd:'YASO HD',night:'YASO Night',portrait:'YASO Portrait',detail:'YASO Detail',natural:'YASO Natural'}[currentMode])+'. هذه كانت صورتك المجانية الوحيدة.';
+ },'image/jpeg',.94);
+}
+$('enhance').addEventListener('click',enhance);
+$('download').addEventListener('click',()=>{if(!outputURL)return;const a=document.createElement('a');a.href=outputURL;a.download=imageName+'_YASO_'+currentMode+'.jpg';a.click();});
+$('reset').addEventListener('click',()=>{if(!original)return;$('strength').value=65;$('sharp').value=35;$('light').value=0;updateLabels();$('after').src='';$('download').disabled=true;$('status').textContent='تمت إعادة الضبط. اضغط تحسين الصورة.';});
+$('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText('01021752907');$('vipStatus').textContent='تم نسخ رقم التحويل.';}catch(e){$('payNumber').select();document.execCommand('copy');$('vipStatus').textContent='تم نسخ رقم التحويل.';}});
+$('sendProof').addEventListener('click',()=>{const name=$('payer').value.trim(),proof=$('proof').files[0];if(!name||!proof){$('vipStatus').textContent='اكتب اسم صاحب التحويل واختر صورة إثبات الدفع أولًا.';return;}if(proof.size>8*1024*1024){$('vipStatus').textContent='حجم صورة الإثبات أكبر من 8MB.';return;}$('vipStatus').textContent='تم اختيار بيانات الطلب على جهازك، لكن لم يتم إرسالها أو تفعيل VIP. يلزم ربط خادم/لوحة إدارة لمراجعتها.';});
+</script>
+</body>
+</html>
