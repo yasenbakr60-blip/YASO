@@ -27,8 +27,7 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Accept licenses
-        run: yes | sdkmanager --licenses
+     
 
       - name: Install Android SDK
         run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
