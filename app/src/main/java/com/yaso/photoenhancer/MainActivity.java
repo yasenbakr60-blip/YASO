@@ -12,7 +12,9 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
 public class MainActivity extends Activity {
+
     private static final int FILE_CHOOSER_REQUEST = 1001;
+
     private WebView webView;
     private ValueCallback<Uri[]> filePathCallback;
 
@@ -32,6 +34,7 @@ public class MainActivity extends Activity {
         webView.setWebViewClient(new WebViewClient());
 
         webView.setWebChromeClient(new WebChromeClient() {
+
             @Override
             public boolean onShowFileChooser(
                     WebView view,
@@ -44,24 +47,22 @@ public class MainActivity extends Activity {
 
                 filePathCallback = callback;
 
-                Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
                 intent.addCategory(Intent.CATEGORY_OPENABLE);
                 intent.setType("image/*");
-                intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                intent.addFlags(Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
 
                 try {
                     startActivityForResult(
-                        intent,
-                        FILE_CHOOSER_REQUEST
+                            Intent.createChooser(intent, "اختار صورة"),
+                            FILE_CHOOSER_REQUEST
                     );
+                    return true;
+
                 } catch (Exception e) {
                     filePathCallback.onReceiveValue(null);
                     filePathCallback = null;
                     return false;
                 }
-
-                return true;
             }
         });
 
@@ -76,35 +77,31 @@ public class MainActivity extends Activity {
 
         super.onActivityResult(requestCode, resultCode, data);
 
-        if (requestCode == FILE_CHOOSER_REQUEST
-                && filePathCallback != null) {
+        if (requestCode == FILE_CHOOSER_REQUEST) {
 
-            Uri[] result = null;
-
-            if (resultCode == Activity.RESULT_OK
-                    && data != null
-                    && data.getData() != null) {
-
-                Uri uri = data.getData();
-
-                try {
-                    getContentResolver().takePersistableUriPermission(
-                        uri,
-                        Intent.FLAG_GRANT_READ_URI_PERMISSION
-                    );
-                } catch (Exception ignored) {
-                }
-
-                result = new Uri[]{uri};
+            if (filePathCallback == null) {
+                return;
             }
 
-            filePathCallback.onReceiveValue(result);
+            Uri[] results = null;
+
+            if (resultCode == Activity.RESULT_OK && data != null) {
+
+                Uri selectedUri = data.getData();
+
+                if (selectedUri != null) {
+                    results = new Uri[]{selectedUri};
+                }
+            }
+
+            filePathCallback.onReceiveValue(results);
             filePathCallback = null;
         }
     }
 
     @Override
     public void onBackPressed() {
+
         if (webView != null && webView.canGoBack()) {
             webView.goBack();
         } else {
@@ -114,6 +111,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+
         if (filePathCallback != null) {
             filePathCallback.onReceiveValue(null);
             filePathCallback = null;
@@ -121,6 +119,7 @@ public class MainActivity extends Activity {
 
         if (webView != null) {
             webView.destroy();
+            webView = null;
         }
 
         super.onDestroy();
