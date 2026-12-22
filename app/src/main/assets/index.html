@@ -24,8 +24,8 @@ body{margin:0;background:radial-gradient(circle at top,#142b49,#07101d 55%);colo
 .mode b{display:block;font-size:14px}
 .mode small{display:block;color:var(--muted);margin-top:5px;line-height:1.4}
 .upload-area{border:2px dashed #3b6385;border-radius:16px;background:#0c1b2d;padding:22px;text-align:center}
-.file-input{display:block;width:100%;max-width:100%;padding:13px;background:#172c44;color:white;border:1px solid #3b6385;border-radius:12px;font-size:14px}
-.file-input::file-selector-button{background:#0891b2;color:white;border:0;border-radius:8px;padding:10px;margin-left:10px;cursor:pointer}
+.file-input{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none}
+.choose-btn{display:inline-block;background:linear-gradient(90deg,#0891b2,#2563eb);color:white;border:0;border-radius:12px;padding:15px 25px;font-size:16px;font-weight:bold;cursor:pointer}
 .preview{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:15px}
 .preview figure{margin:0;background:#091523;border:1px solid var(--line);border-radius:14px;overflow:hidden}
 .preview figcaption{padding:9px;text-align:center;color:var(--muted);font-size:13px}
@@ -65,15 +65,16 @@ footer{text-align:center;color:#73869d;font-size:12px;padding:18px}
 <button class="mode" data-mode="detail"><span class="ico">🔍</span><b>YASO Detail</b><small>إبراز التفاصيل والحدة</small></button>
 <button class="mode" data-mode="natural"><span class="ico">🍃</span><b>YASO Natural</b><small>ألوان هادئة وطبيعية</small></button>
 </div>
-<p class="note">اختار النمط المناسب، وسيتم تطبيقه تلقائيًا على الصورة. لا توجد شرائط تحكم يدوية.</p>
+<p class="note">اختار النمط المناسب، وسيتم تطبيقه تلقائيًا على الصورة.</p>
 </section>
 
 <section class="panel">
 <h2 class="section-title">ارفع صورتك</h2>
 
 <div class="upload-area">
-<input class="file-input" id="file" type="file" accept="image/jpeg,image/png,image/webp" aria-label="اختيار صورة">
-<p class="note">اختار صورة من جهازك بصيغة JPG أو PNG أو WEBP، بحد أقصى 15MB.</p>
+<input class="file-input" id="file" type="file" accept="image/*" aria-label="اختيار صورة">
+<button class="choose-btn" type="button" id="choosePhoto">📷 اختيار صورة من الهاتف</button>
+<p class="note">اضغط على الزر لاختيار صورة من المعرض أو ملفات الهاتف. الحد الأقصى 15MB.</p>
 </div>
 
 <div class="preview">
@@ -167,10 +168,6 @@ function processImage(){
  const image=ctx.getImageData(0,0,canvas.width,canvas.height);
  const d=image.data;
  const p=presets[currentMode];
- const contrast=p.contrast;
- const saturation=p.sat;
- const brightness=p.bright;
- const warmth=p.warm;
 
  for(let i=0;i<d.length;i+=4){
   let r=d[i],g=d[i+1],b=d[i+2];
@@ -178,17 +175,17 @@ function processImage(){
   const shadow=(255-lum)*p.shadow*(1-lum/510);
   const highlight=(lum/255)*(lum/255)*7;
 
-  r=(r-128)*contrast+128+brightness+shadow+warmth-highlight;
-  g=(g-128)*contrast+128+brightness+shadow-highlight;
-  b=(b-128)*contrast+128+brightness+shadow-warmth-highlight;
+  r=(r-128)*p.contrast+128+p.bright+shadow+p.warm-highlight;
+  g=(g-128)*p.contrast+128+p.bright+shadow-highlight;
+  b=(b-128)*p.contrast+128+p.bright+shadow-p.warm-highlight;
 
   const gray=.2126*r+.7152*g+.0722*b;
   const chroma=Math.max(r,g,b)-Math.min(r,g,b);
   const vibrance=1+p.noise*(1-Math.min(1,chroma/180));
 
-  r=gray+(r-gray)*saturation*vibrance;
-  g=gray+(g-gray)*saturation*vibrance;
-  b=gray+(b-gray)*saturation*vibrance;
+  r=gray+(r-gray)*p.sat*vibrance;
+  g=gray+(g-gray)*p.sat*vibrance;
+  b=gray+(b-gray)*p.sat*vibrance;
 
   d[i]=clamp(r);
   d[i+1]=clamp(g);
@@ -256,20 +253,13 @@ function enhanceAutomatically(){
     $('download').disabled=false;
 
     freeCount++;
-    try{
-     localStorage.setItem('yaso_free_count_v2',String(freeCount));
-    }catch(e){}
+    try{localStorage.setItem('yaso_free_count_v2',String(freeCount));}catch(e){}
 
     updateFree();
     const names={
-     iphone:'iPhone 18',
-     hd:'YASO HD',
-     night:'YASO Night',
-     portrait:'YASO Portrait',
-     detail:'YASO Detail',
-     natural:'YASO Natural'
+     iphone:'iPhone 18',hd:'YASO HD',night:'YASO Night',
+     portrait:'YASO Portrait',detail:'YASO Detail',natural:'YASO Natural'
     };
-
     $('status').textContent='تم تحسين الصورة بنمط '+names[currentMode]+' بنجاح.';
    },'image/jpeg',.95);
   }catch(error){
@@ -280,19 +270,18 @@ function enhanceAutomatically(){
  },100);
 }
 
-$('file').addEventListener('change',event=>{
- const file=event.target.files&&event.target.files[0];
+function loadSelectedFile(file){
  if(!file)return;
 
  if(file.size>15*1024*1024){
   alert('حجم الصورة أكبر من 15MB.');
-  event.target.value='';
+  $('file').value='';
   return;
  }
 
- if(!['image/jpeg','image/png','image/webp'].includes(file.type)){
-  alert('اختار صورة JPG أو PNG أو WEBP.');
-  event.target.value='';
+ if(file.type&&!file.type.startsWith('image/')){
+  alert('اختار ملف صورة من الهاتف.');
+  $('file').value='';
   return;
  }
 
@@ -305,10 +294,10 @@ $('file').addEventListener('change',event=>{
    original=img;
    imageName=(file.name||'yaso').replace(/\.[^.]+$/,'');
    $('before').src=reader.result;
-   $('after').src='';
+   $('after').removeAttribute('src');
    $('download').disabled=true;
    $('reset').disabled=false;
-   $('status').textContent='تم تحميل الصورة. جاري تطبيق نمط '+currentMode+' تلقائيًا.';
+   $('status').textContent='تم تحميل الصورة. جاري تطبيق النمط تلقائيًا.';
    enhanceAutomatically();
   };
 
@@ -324,6 +313,16 @@ $('file').addEventListener('change',event=>{
  };
 
  reader.readAsDataURL(file);
+}
+
+/* زر اختيار الصورة */
+$('choosePhoto').addEventListener('click',()=>{
+ $('file').click();
+});
+
+$('file').addEventListener('change',event=>{
+ const file=event.target.files&&event.target.files[0];
+ loadSelectedFile(file);
 });
 
 document.querySelectorAll('.mode').forEach(button=>{
