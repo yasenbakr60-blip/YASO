@@ -147,12 +147,12 @@ function updateFree(){
 updateFree();
 
 const presets={
- iphone:{contrast:1.045,sat:1.045,bright:1,warm:.5,shadow:.10,sharp:.55,noise:.10},
- hd:{contrast:1.065,sat:1.035,bright:1,warm:0,shadow:.10,sharp:.85,noise:.14},
- night:{contrast:1.035,sat:1.04,bright:5,warm:1,shadow:.24,sharp:.45,noise:.08},
- portrait:{contrast:1.035,sat:1.035,bright:1,warm:.5,shadow:.12,sharp:.35,noise:.08},
- detail:{contrast:1.07,sat:1.025,bright:0,warm:0,shadow:.06,sharp:.9,noise:.10},
- natural:{contrast:1.025,sat:1.025,bright:0,warm:.2,shadow:.10,sharp:.35,noise:.06}
+ iphone:{contrast:1.025,sat:1.025,bright:-3,warm:.25,shadow:.08,sharp:.38,denoise:.18},
+ hd:{contrast:1.045,sat:1.02,bright:-2,warm:0,shadow:.08,sharp:.62,denoise:.20},
+ night:{contrast:1.02,sat:1.025,bright:1,warm:.45,shadow:.18,sharp:.34,denoise:.24},
+ portrait:{contrast:1.02,sat:1.015,bright:-2,warm:.2,shadow:.10,sharp:.28,denoise:.22},
+ detail:{contrast:1.045,sat:1.015,bright:-2,warm:0,shadow:.06,sharp:.68,denoise:.14},
+ natural:{contrast:1.015,sat:1.01,bright:-3,warm:.1,shadow:.08,sharp:.28,denoise:.20}
 };
 
 function clamp(v){return Math.max(0,Math.min(255,v));}
@@ -180,12 +180,9 @@ function processImage(){
   b=(b-128)*p.contrast+128+p.bright+shadow-p.warm-highlight;
 
   const gray=.2126*r+.7152*g+.0722*b;
-  const chroma=Math.max(r,g,b)-Math.min(r,g,b);
-  const vibrance=1+p.noise*(1-Math.min(1,chroma/180));
-
-  r=gray+(r-gray)*p.sat*vibrance;
-  g=gray+(g-gray)*p.sat*vibrance;
-  b=gray+(b-gray)*p.sat*vibrance;
+  r=gray+(r-gray)*p.sat;
+  g=gray+(g-gray)*p.sat;
+  b=gray+(b-gray)*p.sat;
 
   d[i]=clamp(r);
   d[i+1]=clamp(g);
@@ -193,6 +190,25 @@ function processImage(){
  }
 
  ctx.putImageData(image,0,0);
+
+ if(p.denoise>0){
+  const clean=ctx.getImageData(0,0,canvas.width,canvas.height);
+  const denoiseCanvas=document.createElement('canvas');
+  denoiseCanvas.width=canvas.width;
+  denoiseCanvas.height=canvas.height;
+  const dn=denoiseCanvas.getContext('2d',{willReadFrequently:true});
+  dn.filter='blur(0.75px)';
+  dn.drawImage(canvas,0,0);
+  dn.filter='none';
+  const softened=dn.getImageData(0,0,canvas.width,canvas.height).data;
+  const pixels=clean.data;
+  for(let i=0;i<pixels.length;i+=4){
+   for(let c=0;c<3;c++){
+    pixels[i+c]=clamp(pixels[i+c]*(1-p.denoise)+softened[i+c]*p.denoise);
+   }
+  }
+  ctx.putImageData(clean,0,0);
+ }
 
  if(p.sharp>0){
   const base=ctx.getImageData(0,0,canvas.width,canvas.height);
