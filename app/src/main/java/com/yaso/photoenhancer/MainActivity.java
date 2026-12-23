@@ -2,21 +2,91 @@
 package com.yaso.photoenhancer;
 
 import android.app.Activity;
-import android.content.Intent;
-import android.net.Uri;
 import android.os.Bundle;
-import android.webkit.ValueCallback;
+import android.webkit.DownloadListener;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.webkit.JavascriptInterface;
+import android.content.ContentValues;
+import android.content.Context;
+import android.net.Uri;
+import android.provider.MediaStore;
+import android.os.Build;
+import android.webkit.MimeTypeMap;
+import android.widget.Toast;
+import java.io.OutputStream;
+import java.io.File;
+import java.io.FileOutputStream;
+import android.util.Base64;
 
 public class MainActivity extends Activity {
 
-    private static final int FILE_CHOOSER_REQUEST = 1001;
-
     private WebView webView;
-    private ValueCallback<Uri[]> filePathCallback;
+
+    public class DownloadBridge {
+        @JavascriptInterface
+        public void saveImage(String base64, String filename) {
+            runOnUiThread(() -> {
+                try {
+                    String cleanBase64 = base64.substring(base64.indexOf(",") + 1);
+                    byte[] bytes = Base64.decode(cleanBase64, Base64.DEFAULT);
+
+                    String name = filename.replaceAll("[^a-zA-Z0-9._-]", "_");
+                    if (!name.toLowerCase().endsWith(".jpg")) {
+                        name += ".jpg";
+                    }
+
+                    OutputStream output;
+
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                        ContentValues values = new ContentValues();
+                        values.put(MediaStore.Images.Media.DISPLAY_NAME, name);
+                        values.put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg");
+                        values.put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/YASO");
+
+                        Uri uri = getContentResolver().insert(
+                            MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
+                            values
+                        );
+
+                        if (uri == null) {
+                            throw new Exception("تعذر إنشاء ملف الصورة");
+                        }
+
+                        output = getContentResolver().openOutputStream(uri);
+                    } else {
+                        File folder = new File(
+                            android.os.Environment.getExternalStoragePublicDirectory(
+                                android.os.Environment.DIRECTORY_PICTURES
+                            ),
+                            "YASO"
+                        );
+
+                        if (!folder.exists()) folder.mkdirs();
+
+                        File file = new File(folder, name);
+                        output = new FileOutputStream(file);
+                    }
+
+                    if (output == null) throw new Exception("تعذر حفظ الصورة");
+
+                    output.write(bytes);
+                    output.close();
+
+                    Toast.makeText(MainActivity.this,
+                        "تم حفظ الصورة في Pictures/YASO",
+                        Toast.LENGTH_LONG).show();
+
+                } catch (Exception e) {
+                    Toast.makeText(MainActivity.this,
+                        "فشل حفظ الصورة: " + e.getMessage(),
+                        Toast.LENGTH_LONG).show();
+                }
+            });
+        }
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -31,77 +101,16 @@ public class MainActivity extends Activity {
         settings.setAllowFileAccess(true);
         settings.setAllowContentAccess(true);
 
+        webView.addJavascriptInterface(new DownloadBridge(), "YASODownload");
+
         webView.setWebViewClient(new WebViewClient());
-
-        webView.setWebChromeClient(new WebChromeClient() {
-
-            @Override
-            public boolean onShowFileChooser(
-                    WebView view,
-                    ValueCallback<Uri[]> callback,
-                    FileChooserParams params) {
-
-                if (filePathCallback != null) {
-                    filePathCallback.onReceiveValue(null);
-                }
-
-                filePathCallback = callback;
-
-                Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
-                intent.addCategory(Intent.CATEGORY_OPENABLE);
-                intent.setType("image/*");
-
-                try {
-                    startActivityForResult(
-                            Intent.createChooser(intent, "اختار صورة"),
-                            FILE_CHOOSER_REQUEST
-                    );
-                    return true;
-
-                } catch (Exception e) {
-                    filePathCallback.onReceiveValue(null);
-                    filePathCallback = null;
-                    return false;
-                }
-            }
-        });
+        webView.setWebChromeClient(new WebChromeClient());
 
         webView.loadUrl("file:///android_asset/index.html");
     }
 
     @Override
-    protected void onActivityResult(
-            int requestCode,
-            int resultCode,
-            Intent data) {
-
-        super.onActivityResult(requestCode, resultCode, data);
-
-        if (requestCode == FILE_CHOOSER_REQUEST) {
-
-            if (filePathCallback == null) {
-                return;
-            }
-
-            Uri[] results = null;
-
-            if (resultCode == Activity.RESULT_OK && data != null) {
-
-                Uri selectedUri = data.getData();
-
-                if (selectedUri != null) {
-                    results = new Uri[]{selectedUri};
-                }
-            }
-
-            filePathCallback.onReceiveValue(results);
-            filePathCallback = null;
-        }
-    }
-
-    @Override
     public void onBackPressed() {
-
         if (webView != null && webView.canGoBack()) {
             webView.goBack();
         } else {
@@ -111,17 +120,10 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
-
-        if (filePathCallback != null) {
-            filePathCallback.onReceiveValue(null);
-            filePathCallback = null;
-        }
-
         if (webView != null) {
             webView.destroy();
             webView = null;
         }
-
         super.onDestroy();
     }
 }
