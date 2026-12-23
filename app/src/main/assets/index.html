@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -132,27 +133,37 @@ footer{text-align:center;color:#73869d;font-size:12px;padding:18px}
 'use strict';
 const $=id=>document.getElementById(id);
 let original=null,currentMode='iphone',outputURL=null,imageName='yaso',processing=false;
-let freeCount=Number(localStorage.getItem('yaso_free_count_v2')||'0');
+const FREE_KEY='yaso_free_count_v3';
+let freeCount=0;
 let currentImageCharged=false;
 let sourceDataUrl=null;
-
+try{
+ const saved=localStorage.getItem(FREE_KEY);
+ if(saved!==null) freeCount=Number(saved);
+ else{
+  const oldV2=localStorage.getItem('yaso_free_count_v2');
+  if(oldV2!==null) freeCount=Number(oldV2);
+  else if(localStorage.getItem('yaso_free_used_v1')==='true') freeCount=1;
+  localStorage.setItem(FREE_KEY,String(freeCount));
+ }
+}catch(e){freeCount=0;}
 if(!Number.isInteger(freeCount)||freeCount<0||freeCount>5)freeCount=0;
 
 function updateFree(){
  const left=Math.max(0,5-freeCount);
  $('freeStatus').textContent=left
-  ? `متبقي لك ${left} من 5 صور مجانية. تغيير نمط الصورة نفسها لا يستهلك تجربة إضافية.`
+  ? `متبقي لك ${left} من 5 صور مجانية. كل صورة جديدة ناجحة تخصم محاولة واحدة، وتغيير النمط لا يخصم محاولة.`
   : 'انتهت الصور المجانية الخمس. اشترك في YASO VIP للمتابعة.';
 }
 updateFree();
 
 const presets={
- iphone:{contrast:1.025,sat:1.025,bright:-3,warm:.25,shadow:.08,sharp:.38,denoise:.18},
- hd:{contrast:1.045,sat:1.02,bright:-2,warm:0,shadow:.08,sharp:.62,denoise:.20},
- night:{contrast:1.02,sat:1.025,bright:1,warm:.45,shadow:.18,sharp:.34,denoise:.24},
- portrait:{contrast:1.02,sat:1.015,bright:-2,warm:.2,shadow:.10,sharp:.28,denoise:.22},
- detail:{contrast:1.045,sat:1.015,bright:-2,warm:0,shadow:.06,sharp:.68,denoise:.14},
- natural:{contrast:1.015,sat:1.01,bright:-3,warm:.1,shadow:.08,sharp:.28,denoise:.20}
+ iphone:{contrast:1.008,sat:1.012,bright:-5,warm:.05,shadow:.025,sharp:.18,denoise:.16},
+ hd:{contrast:1.012,sat:1.008,bright:-5,warm:0,shadow:.022,sharp:.26,denoise:.18},
+ night:{contrast:1.006,sat:1.008,bright:-4,warm:.08,shadow:.045,sharp:.15,denoise:.22},
+ portrait:{contrast:1.006,sat:1.006,bright:-5,warm:.03,shadow:.025,sharp:.12,denoise:.20},
+ detail:{contrast:1.014,sat:1.004,bright:-5,warm:0,shadow:.018,sharp:.28,denoise:.14},
+ natural:{contrast:1.004,sat:1.004,bright:-5,warm:0,shadow:.018,sharp:.10,denoise:.18}
 };
 
 function clamp(v){return Math.max(0,Math.min(255,v));}
@@ -173,7 +184,7 @@ function processImage(){
   let r=d[i],g=d[i+1],b=d[i+2];
   const lum=.2126*r+.7152*g+.0722*b;
   const shadow=(255-lum)*p.shadow*(1-lum/510);
-  const highlight=(lum/255)*(lum/255)*7;
+  const highlight=(lum/255)*(lum/255)*9;
 
   r=(r-128)*p.contrast+128+p.bright+shadow+p.warm-highlight;
   g=(g-128)*p.contrast+128+p.bright+shadow-highlight;
@@ -274,7 +285,12 @@ function enhanceAutomatically(){
     if(!currentImageCharged){
      freeCount=Math.min(5,freeCount+1);
      currentImageCharged=true;
-     try{localStorage.setItem('yaso_free_count_v2',String(freeCount));}catch(e){}
+     try{
+       localStorage.setItem(FREE_KEY,String(freeCount));
+       localStorage.setItem('yaso_free_count_v2',String(freeCount));
+      }catch(e){
+       $('status').textContent='تعذر حفظ عدد المحاولات على هذا الجهاز.';
+      }
     }
 
     updateFree();
@@ -350,7 +366,8 @@ function loadSelectedFile(file){
 
 $('file').addEventListener('change',e=>{
  const f=e.target.files&&e.target.files[0];
- loadSelectedFile(f);
+ if(f)loadSelectedFile(f);
+ e.target.value='';
 });
 
 document.querySelectorAll('.mode').forEach(button=>{
